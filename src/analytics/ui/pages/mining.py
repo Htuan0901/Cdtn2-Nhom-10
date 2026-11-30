@@ -45,7 +45,7 @@ def render():
 
     with tab2:
         kmax = st.slider("Khoảng k tối đa", 4, 12, 8, key="kmax")
-        if ui.button("Tính Elbow & Silhouette", key="elbow", primary=True):
+        if ui.button("Tính Elbow & Silhouette", key="elbow_run", primary=True):
             with st.spinner("Đang chạy K-Means cho từng k..."):
                 X, _, sampled = clustering.prepare_matrix(df, feats)
                 tab = clustering.elbow_silhouette(X, 2, kmax)
