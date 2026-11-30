@@ -7,5 +7,5 @@ data/raw/**/*.csv
 
 storage/
 .pytest_cache/
-data/vn/*full.csv
+data/vn/*.parquet
 .streamlit/secrets.toml
