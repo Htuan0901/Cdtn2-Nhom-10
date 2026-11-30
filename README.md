@@ -10,14 +10,14 @@ thu thập (Kaggle) → làm sạch & chuẩn hóa → trích xuất kỹ năng 
 | Bộ dữ liệu | Link Kaggle | Quy mô | Dùng cho |
 |---|---|---|---|
 | LinkedIn Job Postings (2023–2024) | https://www.kaggle.com/datasets/arshkon/linkedin-job-postings | 123.849 tin (Mỹ, chủ yếu 3–4/2024) → **12.099 tin CNTT** sau làm sạch | EDA kỹ năng, lương theo vị trí/cấp bậc/bang, mô hình lương |
-| Tin tuyển dụng Việt Nam 2022–2026 (`data.parquet`) | file của nhóm | 606.878 tin → mẫu **9.999 tin** (`data/vn/sample_it_jobs.csv`, phân tầng theo năm, random_state = 42) | Lương VND, tỉnh/thành, kinh nghiệm, kỹ năng tiếng Việt (chỉ có mốc **năm**) |
+| Tin tuyển dụng Việt Nam 2022–2026 (`data.parquet`) | file của nhóm (~290 MB, không đưa lên GitHub) | 606.878 tin → **đầy đủ 14.265 tin CNTT** (`data/vn/it_jobs_full.csv`, đã lọc sẵn, có trên GitHub) hoặc mẫu **9.999 tin** (`data/vn/sample_it_jobs.csv`, phân tầng theo năm, random_state = 42) | Lương VND, tỉnh/thành, kinh nghiệm, kỹ năng tiếng Việt (chỉ có mốc **năm**) |
 | Hacker News “Who is hiring” 2018–2023 | https://www.kaggle.com/datasets/kidrulit/hackernews-who-is-hiring-listings-from-2018 | 47.206 tin → **43.160 tin**, 66 tháng (01/2018–06/2023) | Chuỗi thời gian, xu hướng kỹ năng, dự báo |
 
 Thư mục `data/processed/` **đã có sẵn dữ liệu đã xử lý** (~18 MB), nên mở app là dùng được ngay, không cần tải file Kaggle.
 Muốn chạy lại pipeline từ dữ liệu gốc: giải nén 2 file zip Kaggle vào `data/raw/linkedin/` và `data/raw/hn/`, rồi vào trang **Nhập dữ liệu** bấm
 **Chạy pipeline** (hoặc chạy `python prepare_data.py --linkedin "đường_dẫn\archive.zip" --hn "đường_dẫn\archive (1).zip"`). Mất khoảng 3 phút.
 
-Muốn dùng **toàn bộ** dữ liệu Việt Nam: `python tools/prepare_vn_dataset.py "đường_dẫn\data.parquet"` → tạo `data/vn/it_jobs_full.csv` (~14.000 tin CNTT), rồi tải file này lên trang **Bộ dữ liệu phân tích** (trang này cũng nhận trực tiếp file `.parquet`).
+**Dùng toàn bộ dữ liệu Việt Nam:** `data/vn/it_jobs_full.csv` (14.265 tin CNTT) đã có sẵn trong repo, nên mở trang **Bộ dữ liệu phân tích** → thẻ *Việt Nam – đầy đủ* → bấm **Dùng dữ liệu Việt Nam (đầy đủ)** là dùng được ngay (cả trên bản web). Muốn lọc lại từ file gốc: chép `data.parquet` (hoặc `data_1.parquet`, ~290 MB) vào `data/vn/` rồi bấm **Lọc lại từ file gốc** (đọc theo lô 50.000 dòng, 1–3 phút), hoặc chạy `python tools/prepare_vn_dataset.py data/vn/data.parquet`.
 
 ## 1. Cấu trúc thư mục
 
@@ -52,7 +52,7 @@ ITJobTrend/
 ├── views/                  # 20 trang giao diện (10 trang gốc + 10 trang mở rộng)
 ├── tests/                  # pytest tự động: có test chống rò rỉ dữ liệu
 ├── tools/prepare_vn_dataset.py   # Parquet Việt Nam → CSV
-├── data/vn/                # Dữ liệu Việt Nam (mẫu)
+├── data/vn/                # Dữ liệu Việt Nam: mẫu 9.999 tin + 14.265 tin CNTT đầy đủ (lọc từ data.parquet)
 ├── storage/                # Tự tạo khi chạy: app.db (SQLite), models/, logs/
 └── docs/                   # ARCHITECTURE.md, ALGORITHMS.md, screenshots/
 ```
@@ -105,7 +105,7 @@ về bộ dữ liệu phân tích vẫn được trả lời bằng số liệu 
 
 | Bước | Trang | Nội dung |
 |---|---|---|
-| 11 | Bộ dữ liệu phân tích | Chọn LinkedIn / Hacker News / **Việt Nam** hoặc tải CSV/Parquet bất kỳ; tự nhận diện encoding (UTF-8, BOM, CP1258), dấu phân cách, kiểu dữ liệu; 20 dòng đầu; chọn cột thời gian & biến mục tiêu |
+| 11 | Bộ dữ liệu phân tích | Chọn LinkedIn / Hacker News / **Việt Nam (mẫu hoặc đầy đủ)** hoặc tải CSV/Parquet bất kỳ; tự nhận diện encoding (UTF-8, BOM, CP1258), dấu phân cách, kiểu dữ liệu; 20 dòng đầu; chọn cột thời gian & biến mục tiêu |
 | 12 | Dashboard tổng quan dữ liệu | 8 thẻ KPI (bản ghi, thuộc tính, ô thiếu, tỷ lệ hợp lệ, trùng lặp, biến số, số mô hình đã huấn luyện, thời điểm cập nhật) + 6 nhóm biểu đồ + phát hiện quan trọng |
 | 13 | Làm sạch tương tác | Thiếu (Mean/Median/Mode/hằng số/ffill/xóa), trùng lặp (bỏ qua ID), ngoại lệ IQR/Z-score (giữ/loại/capping), chuẩn hóa, chuyển kiểu, ngày tháng, giá trị không hợp lệ; xem trước tác động, nhật ký, hoàn tác, tải CSV |
 | 14 | EDA tự động | Thống kê mô tả đầy đủ, tần suất, histogram/boxplot/scatter, Pearson/Spearman, groupby, thời gian, khu vực + diễn giải tự động |

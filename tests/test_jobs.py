@@ -102,3 +102,48 @@ def test_skill_share_and_forecast():
     fc = skills.forecast_skill_shares(share, ["Python", "SQL"])
     assert fc["ok"] and {"mae_linear", "mae_naive"} <= set(fc)
     assert fc["table"]["Dự báo kỳ tới (%)"].between(0, 100).all()
+
+
+# ------------------------------------------------------------------ Dữ liệu Việt Nam đầy đủ (Parquet gốc → CSV CNTT)
+def _vn_raw():
+    return pd.DataFrame({
+        "job_title": ["Lập trình viên Python", "Nhân viên kinh doanh", "Data Analyst", "Kế toán tổng hợp", "Tester", None],
+        "job_industry": ["IT phần mềm", "Bán hàng", "IT phần mềm", "Kế toán", "IT phần mềm", "IT phần mềm"],
+        "salary": ["20 - 30 triệu", "Thỏa thuận", "15 triệu", "10 triệu", "12 - 18 triệu", "Thỏa thuận"],
+        "year": [2022, 2022, 2023, 2024, 2025, 2025]})
+
+
+def test_vn_full_find_raw_parquet_priority(tmp_path):
+    from src.analytics.data import vn_full
+    assert vn_full.find_raw_parquet(tmp_path) is None
+    (tmp_path / "khac.parquet").write_bytes(b"x" * 10)
+    assert vn_full.find_raw_parquet(tmp_path).name == "khac.parquet"
+    (tmp_path / "data_1.parquet").write_bytes(b"x")
+    assert vn_full.find_raw_parquet(tmp_path).name == "data_1.parquet"
+    (tmp_path / "data.parquet").write_bytes(b"x")
+    assert vn_full.find_raw_parquet(tmp_path).name == "data.parquet"
+
+
+def test_vn_full_build_it_subset_by_batches(tmp_path, monkeypatch):
+    from src.analytics.data import vn_full
+    raw = _vn_raw()
+    monkeypatch.setattr(vn_full, "_iter_batches",
+                        lambda src, n: ((raw.iloc[i:i + n], len(raw)) for i in range(0, len(raw), n)))
+    seen = []
+    meta = vn_full.build_it_subset(tmp_path / "data.parquet", tmp_path / "it.csv", tmp_path / "it.meta.json",
+                                   batch_rows=2, progress=lambda f, t: seen.append(f))
+    out = pd.read_csv(tmp_path / "it.csv", encoding="utf-8-sig")
+    assert meta["n_total"] == 6
+    assert set(out["job_title"].dropna()) == {"Lập trình viên Python", "Data Analyst", "Tester"}
+    assert meta["n_it"] == len(out) and "Kế toán tổng hợp" not in set(out["job_title"].dropna())
+    assert meta["it_by_year"]["2022"] == 1 and seen[-1] == 1.0
+    assert vn_full.read_meta(tmp_path / "it.meta.json")["n_it"] == meta["n_it"]
+
+
+def test_vn_full_reads_real_parquet_in_batches(tmp_path):
+    pytest.importorskip("pyarrow")
+    from src.analytics.data import vn_full
+    src = tmp_path / "data.parquet"
+    _vn_raw().to_parquet(src, index=False)
+    meta = vn_full.build_it_subset(src, tmp_path / "it.csv", None, batch_rows=2)
+    assert meta["n_total"] == 6 and meta["n_it"] >= 3

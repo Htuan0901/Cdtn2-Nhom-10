@@ -3,7 +3,7 @@ import streamlit as st
 
 from src.analytics import state
 from src.analytics.config import MAX_UPLOAD_MB, PREVIEW_ROWS, SAMPLE_DATA
-from src.analytics.data import loader, schema
+from src.analytics.data import loader, schema, vn_full
 from src.analytics.db.database import log_activity, log_error, register_dataset
 from src.analytics.domain.jobs import is_job_dataset
 from src.analytics.ui import components as ui
@@ -17,7 +17,8 @@ def _builtin_sources():
     ss = st.session_state
     ui.section("Bộ dữ liệu có sẵn", "Bấm để dùng làm bộ dữ liệu phân tích")
     li, hn, _ = get_data(stop=False)
-    c1, c2, c3 = st.columns(3)
+    c1, c2 = st.columns(2)
+    c3, c4 = st.columns(2)
     pick = None
     with c1:
         st.markdown(f"<div class='card'><h4>LinkedIn CNTT (Mỹ, 2024)</h4>{len(li):,} tin đã làm sạch · lương USD/năm · "
@@ -32,10 +33,12 @@ def _builtin_sources():
         if hn is not None and ui.button("Dùng Hacker News", key="ws_hn"):
             pick = ("hn",)
     with c3:
-        st.markdown("<div class='card'><h4>Việt Nam (2022–2026)</h4>9.999 tin thật lấy mẫu phân tầng từ 606.878 tin · lương VND dạng "
-                    "chuỗi, địa điểm, kinh nghiệm, mô tả tiếng Việt</div>", unsafe_allow_html=True)
-        if SAMPLE_DATA.exists() and ui.button("Dùng dữ liệu Việt Nam", key="btn_sample"):
+        st.markdown("<div class='card'><h4>Việt Nam – mẫu (2022–2026)</h4>9.999 tin lấy mẫu phân tầng theo năm từ 606.878 tin · "
+                    "nhẹ, mở nhanh · lương VND dạng chuỗi, địa điểm, kinh nghiệm, mô tả tiếng Việt</div>", unsafe_allow_html=True)
+        if SAMPLE_DATA.exists() and ui.button("Dùng dữ liệu Việt Nam (mẫu)", key="btn_sample"):
             pick = ("vn",)
+    with c4:
+        pick = _vn_full_card() or pick
     if pick:
         ok = False
         try:
@@ -43,6 +46,8 @@ def _builtin_sources():
                 _load_frame(li, "LinkedIn CNTT (Kaggle, đã xử lý)", f"kaggle_li_{len(li)}", "listed_date")
             elif pick[0] == "hn":
                 _load_frame(hn, "Hacker News Who is hiring (Kaggle, đã xử lý)", f"kaggle_hn_{len(hn)}", "month")
+            elif pick[0] == "vn_full":
+                _load(vn_full.FULL_CSV.read_bytes(), vn_full.FULL_CSV.name, None)
             else:
                 _load(SAMPLE_DATA.read_bytes(), SAMPLE_DATA.name, None)
             ok = True
@@ -52,6 +57,52 @@ def _builtin_sources():
         if ok:
             st.toast("Đã chọn bộ dữ liệu phân tích")
             st.rerun()
+
+
+def _vn_full_card():
+    """Thẻ dữ liệu Việt Nam ĐẦY ĐỦ: dùng CSV đã lọc nếu có; nếu chưa, lọc một lần từ file Parquet gốc trong data/vn/."""
+    meta = vn_full.read_meta() if vn_full.FULL_CSV.exists() else None
+    raw = vn_full.find_raw_parquet()
+    if vn_full.FULL_CSV.exists():
+        info = (f"<b>{meta['n_it']:,}</b> tin CNTT lọc từ <b>{meta['n_total']:,}</b> tin gốc ({meta['source']}) · "
+                + " · ".join(f"{y}: {n:,}" for y, n in meta.get("it_by_year", {}).items())
+                if meta else f"File {vn_full.FULL_CSV.name} đã sẵn sàng")
+        st.markdown(f"<div class='card'><h4>Việt Nam – đầy đủ (toàn bộ tin CNTT)</h4>{info}</div>", unsafe_allow_html=True)
+        b1, b2 = st.columns(2)
+        with b1:
+            if ui.button("Dùng dữ liệu Việt Nam (đầy đủ)", key="btn_vn_full", primary=True):
+                return ("vn_full",)
+        with b2:
+            if raw is not None and ui.button("Lọc lại từ file gốc", key="btn_vn_rebuild"):
+                return _build_vn_full(raw)
+        return None
+    if raw is not None:
+        st.markdown(f"<div class='card'><h4>Việt Nam – đầy đủ (toàn bộ tin CNTT)</h4>Tìm thấy file gốc <b>{raw.name}</b> "
+                    f"({raw.stat().st_size / 1e6:,.0f} MB). Bấm nút để lọc tin CNTT một lần (đọc theo lô, khoảng 1–3 phút); "
+                    "các lần sau mở ngay.</div>", unsafe_allow_html=True)
+        if ui.button("Lọc tin CNTT từ file gốc", key="btn_vn_build"):
+            return _build_vn_full(raw)
+        return None
+    st.markdown(f"<div class='card'><h4>Việt Nam – đầy đủ (toàn bộ tin CNTT)</h4>Chưa có file gốc. Chép file "
+                f"<b>data.parquet</b> (606.878 tin) vào thư mục <code>{vn_full.VN_DIR.relative_to(vn_full.ROOT_DIR)}</code> "
+                "rồi tải lại trang. Hoặc tải file .parquet trực tiếp ở phần bên dưới.</div>", unsafe_allow_html=True)
+    return None
+
+
+def _build_vn_full(raw):
+    bar = st.progress(0.0, text=f"Đang đọc {raw.name}...")
+    try:
+        meta = vn_full.build_it_subset(raw, progress=lambda f, t: bar.progress(f, text=t))
+    except Exception as e:  # noqa: BLE001
+        bar.empty()
+        st.error(f"Không lọc được dữ liệu: {e}. Kiểm tra đã cài pyarrow (pip install -r requirements.txt).")
+        log_error("upload", e)
+        return None
+    bar.empty()
+    log_activity("upload", "Lọc dữ liệu VN đầy đủ",
+                 f"{meta['source']}: {meta['n_total']} tin → {meta['n_it']} tin CNTT ({meta['seconds']} s)", "vn_full")
+    st.success(f"Đã lọc {meta['n_it']:,} tin CNTT từ {meta['n_total']:,} tin trong {meta['seconds']} giây.")
+    return ("vn_full",)
 
 
 def _load(raw: bytes, name: str, max_rows: int | None):

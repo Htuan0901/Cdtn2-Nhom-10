@@ -2,6 +2,7 @@
 
 Cách dùng (trong thư mục dự án, đã kích hoạt môi trường ảo):
     python tools/prepare_vn_dataset.py duong_dan/data.parquet                 # chỉ giữ tin CNTT → data/vn/it_jobs_full.csv
+                                                                              # (giống nút "Lọc tin CNTT từ file gốc" trong app)
     python tools/prepare_vn_dataset.py duong_dan/data.parquet --all           # giữ toàn bộ tin
     python tools/prepare_vn_dataset.py duong_dan/data.parquet --sample 20000  # lấy mẫu phân tầng theo năm
 
@@ -27,6 +28,16 @@ def main():
     ap.add_argument("--sample", type=int, default=0, help="Số dòng lấy mẫu phân tầng theo năm (0 = không lấy mẫu)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
+
+    if not a.all and not a.sample:
+        # Mặc định: lọc tin CNTT theo lô (ít RAM) – cùng hàm mà trang "Bộ dữ liệu phân tích" dùng
+        from src.analytics.data.vn_full import FULL_CSV, FULL_META, build_it_subset
+        out = Path(a.out) if a.out else FULL_CSV
+        meta = build_it_subset(Path(a.parquet), out, FULL_META if out == FULL_CSV else None,
+                               progress=lambda f, t: print(f"\r{f * 100:5.1f}%  {t}", end="", flush=True))
+        print(f"\nGiữ {meta['n_it']:,} / {meta['n_total']:,} tin CNTT → {out} ({out.stat().st_size / 1e6:,.1f} MB)")
+        print("Theo năm:", meta["it_by_year"])
+        return
 
     df = pd.read_parquet(a.parquet)
     print(f"Đọc {len(df):,} dòng × {df.shape[1]} cột")

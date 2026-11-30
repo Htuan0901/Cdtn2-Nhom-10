@@ -67,7 +67,7 @@ for section, items in PAGE_DEFS.items():
         page = st.Page(path, title=title, icon=icon, default=(key == "home"))
         nav.PAGES[key] = page
         pages[section].append(page)
-current = st.navigation(pages)
+current = st.navigation(pages, expanded=True)   # hiện đủ 20 trang, không gập sau 10 mục
 
 with st.sidebar:
     li, hn, _ = get_data(stop=False)
