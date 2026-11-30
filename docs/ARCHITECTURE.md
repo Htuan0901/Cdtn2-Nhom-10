@@ -28,7 +28,7 @@
 |---|---|---|---|
 | LinkedIn CNTT (Mỹ) | `data/processed/linkedin_it.csv.gz` | ngày đăng (3–4/2024) | EDA, lương USD, mô hình lương, dashboard |
 | Hacker News | `data/processed/hn_jobs.csv.gz` | **tháng**, 66 kỳ | Xu hướng kỹ năng, dự báo (ARIMA/SARIMA đủ điều kiện) |
-| Việt Nam | `data/vn/sample_it_jobs.csv` | năm, 5 kỳ | Lương VND, tỉnh/thành, kỹ năng tiếng Việt |
+| Việt Nam | `data/vn/sample_it_jobs.csv` (mẫu) · `data/vn/it_jobs_full.csv` (đầy đủ, lọc từ `data.parquet` bằng `src/analytics/data/vn_full.py`) | năm, 5 kỳ | Lương VND, tỉnh/thành, kỹ năng tiếng Việt |
 | CSV/Parquet người dùng | tải lên | tự nhận diện | Mọi module tổng quát |
 
 ## 3. Trạng thái phiên (session_state)

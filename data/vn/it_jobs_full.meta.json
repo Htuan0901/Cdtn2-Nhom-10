@@ -1,0 +1,33 @@
+{
+  "source": "data.parquet",
+  "n_total": 606878,
+  "n_it": 14265,
+  "it_by_year": {
+    "2022": 2380,
+    "2023": 2141,
+    "2024": 2008,
+    "2025": 4385,
+    "2026": 3351
+  },
+  "columns": [
+    "id",
+    "job_title",
+    "company_name",
+    "salary",
+    "location",
+    "job_type",
+    "job_industry",
+    "experience_level",
+    "education_level",
+    "job_position",
+    "job_description",
+    "benefits",
+    "requirements",
+    "year"
+  ],
+  "title_col": "job_title",
+  "industry_col": "job_industry",
+  "seconds": 26.5,
+  "created": "2026-11-29 21:51",
+  "note": "Lọc sẵn bằng build_it_subset() từ data.parquet (606.878 tin) – mở app là dùng được ngay."
+}

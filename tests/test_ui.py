@@ -193,3 +193,18 @@ def test_chat_khong_tru_luot_khi_gemini_loi(monkeypatch):
     used = at.session_state["gemini_questions_used"] if "gemini_questions_used" in at.session_state else 0
     assert used == 0
     assert any("Không tìm thấy model" in str(e.value) for e in at.error)
+
+
+# ------------------------------------------------------------------ Dữ liệu Việt Nam đầy đủ
+@pytest.mark.skipif(not (ROOT / "data" / "vn" / "it_jobs_full.csv").exists(),
+                    reason="chưa có data/vn/it_jobs_full.csv")
+def test_bam_dung_du_lieu_vn_day_du():
+    """Bản web không có data.parquet nhưng có it_jobs_full.csv: nút 'Dùng dữ liệu Việt Nam (đầy đủ)' phải chạy được."""
+    at = _new_app().switch_page("views/dataset.py").run()
+    assert not _errors(at)
+    btn = [b for b in at.button if b.key == "btn_vn_full"]
+    assert btn, "không thấy nút Dùng dữ liệu Việt Nam (đầy đủ)"
+    at = btn[0].click().run()
+    assert not _errors(at), _errors(at)
+    assert at.session_state["df"] is not None
+    assert len(at.session_state["df"]) > 10_000

@@ -76,7 +76,7 @@ with t1:
 | FR-07 | Dashboard tương tác có bộ lọc | Dashboard |
 | FR-08 | Trợ lý AI (Gemini) trả lời câu hỏi về dữ liệu & câu hỏi chung | Trợ lý AI |
 | FR-09 | Xuất dữ liệu sạch, bảng đặc trưng, kết quả dự báo (CSV/Excel), **báo cáo PDF** | Xuất kết quả & báo cáo |
-| FR-10 | Chọn bộ dữ liệu phân tích: LinkedIn, Hacker News, **dữ liệu Việt Nam** hoặc **CSV/Parquet bất kỳ** (tự nhận diện encoding, dấu phân cách, schema) | Bộ dữ liệu phân tích |
+| FR-10 | Chọn bộ dữ liệu phân tích: LinkedIn, Hacker News, **dữ liệu Việt Nam** (mẫu 9.999 tin hoặc toàn bộ tin CNTT lọc từ 606.878 tin) hoặc **CSV/Parquet bất kỳ** (tự nhận diện encoding, dấu phân cách, schema) | Bộ dữ liệu phân tích |
 | FR-11 | Dashboard KPI chất lượng dữ liệu (thiếu, trùng, tỷ lệ hợp lệ, số mô hình đã huấn luyện…) | Dashboard tổng quan dữ liệu |
 | FR-12 | Làm sạch tương tác: Mean/Median/Mode, IQR/Z-score, StandardScaler/MinMaxScaler, chuyển kiểu, nhật ký, hoàn tác | Làm sạch tương tác |
 | FR-13 | EDA tự động thích nghi kiểu dữ liệu + diễn giải ngôn ngữ tự nhiên | EDA tự động |
